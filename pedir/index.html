@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es-DO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Sandra Empanadas · Haz tu pedido aquí</title>
+  <meta name="description" content="Pide empanadas de yuca, quipes, cativías, hojuelas y picaderas en La Romana. Recoge en el local o pide delivery por WhatsApp." />
+  <meta name="theme-color" content="#F26A1B" />
+  <!-- Fuente opcional: si no carga, se usa una cursiva del sistema -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lobster&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ===== Encabezado ===== -->
+  <header class="hero-head">
+    <div class="head-inner">
+      <div class="head-row">
+        <div class="brand">
+          <div class="emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="56" height="56">
+              <circle cx="32" cy="32" r="31" fill="#3A3D40"/>
+              <circle cx="32" cy="32" r="27" fill="#F26A1B" stroke="#FFF9F2" stroke-width="2"/>
+              <path d="M14 38 Q32 12 50 38 Z" fill="#F7C873" stroke="#3A3D40" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M16 38 Q20 42 24 38 Q28 42 32 38 Q36 42 40 38 Q44 42 48 38" fill="none" stroke="#3A3D40" stroke-width="2" stroke-linecap="round"/>
+              <path d="M40 18 q4 -6 8 -2" fill="none" stroke="#1F8A4C" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <p class="kicker">La Romana · RD</p>
+            <h1 class="logo">Sandra Empanadas</h1>
+            <p class="tagline">Haz tu pedido aquí</p>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button class="chip-btn" id="btnEntrar" type="button" hidden>
+            <span id="entrarLabel">Mi cuenta</span>
+          </button>
+          <div class="admin-menu">
+            <button class="chip-btn chip-dark" id="btnAdminMenu" type="button" aria-haspopup="true" aria-expanded="false" title="Modo administrador">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 1 3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4Zm0 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 14c-2.4-.8-4.4-2.6-5.5-4.9 1.4-1.4 3.4-2.1 5.5-2.1s4.1.7 5.5 2.1A9.6 9.6 0 0 1 12 21Z"/></svg>
+              <span class="hide-xs">Modo administrador</span>
+            </button>
+            <div class="admin-dropdown" id="adminDropdown" hidden>
+              <button type="button" id="btnAbrirPanel">Abrir panel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <span class="status-pill"><span class="status-dot" id="statusDot"></span><span id="statusText">Verificando…</span></span>
+        <span class="horario"><strong>Horario:</strong> lun–sáb 8:00 a. m.–6:00 p. m. · dom 8:00 a. m.–3:00 p. m.</span>
+        <a class="cta-pill" id="btnWhatsappHead" href="https://wa.me/18098132962" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>
+          809-813-2962
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== Vista: bienvenida / cuenta ===== -->
+  <main id="vistaCuenta" class="page" hidden>
+    <section class="auth-card">
+      <div class="seg-tabs" role="tablist">
+        <button type="button" role="tab" class="seg-tab" id="tabNuevo" aria-selected="true">Soy nuevo</button>
+        <button type="button" role="tab" class="seg-tab" id="tabCuenta" aria-selected="false">Ya tengo cuenta</button>
+      </div>
+
+      <!-- Registro -->
+      <form id="formRegistro" class="auth-form" novalidate>
+        <h2>Crea tu cuenta para pedir</h2>
+        <p class="muted">Es solo la primera vez. Así guardamos tus datos y tu dirección para que pedir sea más rápido.</p>
+        <div class="row-2">
+          <label>Nombre <input type="text" id="regNombre" autocomplete="given-name" placeholder="Ej.: María" /></label>
+          <label>Apellido <input type="text" id="regApellido" autocomplete="family-name" placeholder="Ej.: Gómez" /></label>
+        </div>
+        <label>Teléfono (WhatsApp) <input type="tel" id="regTelefono" autocomplete="tel" inputmode="tel" placeholder="809-000-0000" /></label>
+        <label>Dirección o referencia <span class="opt">(opcional, para delivery)</span>
+          <input type="text" id="regDireccion" autocomplete="street-address" placeholder="Sector, calle y una referencia" />
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="regAcepto" />
+          <span>Acepto los <a href="#" data-abrir-terminos>términos y la política de privacidad</a>.</span>
+        </label>
+        <p class="error" id="regError" hidden></p>
+        <button class="btn btn-primary btn-big" type="submit">Crear cuenta y ver el menú</button>
+      </form>
+
+      <!-- Ya tengo cuenta -->
+      <form id="formLogin" class="auth-form" novalidate hidden>
+        <h2>¡Qué bueno verte otra vez!</h2>
+        <p class="muted">Escribe el teléfono con el que te registraste en este dispositivo.</p>
+        <label>Teléfono (WhatsApp) <input type="tel" id="logTelefono" autocomplete="tel" inputmode="tel" placeholder="809-000-0000" /></label>
+        <p class="error" id="logError" hidden></p>
+        <button class="btn btn-primary btn-big" type="submit">Entrar y ver el menú</button>
+      </form>
+
+      <button type="button" class="link-btn" id="btnSinCuenta">Ver el menú sin crear cuenta</button>
+    </section>
+
+    <section class="features">
+      <div class="feature">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <strong>Menú con precios</strong><span>En RD$, siempre al día</span>
+      </div>
+      <div class="feature">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-2-6H8M15 7h3l2 7"/></g></svg>
+        <strong>Recoges o te lo llevamos</strong><span>Delivery en La Romana</span>
+      </div>
+      <div class="feature">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20Z"/></svg>
+        <strong>Confirmas por WhatsApp</strong><span>Te respondemos rápido</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Vista: menú ===== -->
+  <main id="vistaMenu" class="page page-menu" hidden>
+    <div class="welcome" id="saludo"></div>
+
+    <!-- ===== Pestañas de categoría ===== -->
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Categorías"></nav>
+    <p class="cat-note" id="catNote"></p>
+
+    <!-- ===== Catálogo ===== -->
+    <section class="grid" id="catalogo" aria-live="polite"></section>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-logo">Sandra Empanadas</p>
+    <p><strong>Horario:</strong> lunes a sábado de 8:00 a. m. a 6:00 p. m. · domingos de 8:00 a. m. a 3:00 p. m.</p>
+    <p><strong>Teléfono / WhatsApp:</strong> <a href="tel:+18098132962">809-813-2962</a> · La Romana, República Dominicana</p>
+    <p class="footer-small">Precios en pesos dominicanos (RD$). Sujetos a cambio sin previo aviso.</p>
+  </footer>
+
+  <!-- ===== Barra flotante inferior ===== -->
+  <div class="bottom-bar" id="bottomBar" hidden>
+    <a class="btn btn-whatsapp" id="btnWhatsapp" href="https://wa.me/18098132962" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/></svg>
+      WhatsApp
+    </a>
+    <button class="btn btn-order" id="btnVerPedido" type="button">
+      <span class="count-badge" id="contador">0</span>
+      <span>Ver mi pedido</span>
+      <span class="bar-total" id="barTotal"></span>
+    </button>
+  </div>
+
+  <!-- ===== Modal: Mi cuenta ===== -->
+  <dialog class="modal" id="modalCuenta">
+    <form method="dialog" class="modal-card" id="formCuenta">
+      <div class="modal-head">
+        <h3>Mi cuenta</h3>
+        <button class="icon-btn" value="cancel" type="submit" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="row-2">
+        <label>Nombre <input type="text" id="ctaNombre" autocomplete="given-name" /></label>
+        <label>Apellido <input type="text" id="ctaApellido" autocomplete="family-name" /></label>
+      </div>
+      <label>Teléfono (WhatsApp) <input type="tel" id="ctaTelefono" autocomplete="tel" /></label>
+      <label>Dirección o referencia <input type="text" id="ctaDireccion" autocomplete="street-address" /></label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="btnSalir">Cerrar sesión</button>
+        <button type="button" class="btn btn-primary" id="btnGuardarCuenta">Guardar cambios</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Modal: Términos ===== -->
+  <dialog class="modal" id="modalTerminos">
+    <form method="dialog" class="modal-card">
+      <div class="modal-head">
+        <h3>Términos y privacidad</h3>
+        <button class="icon-btn" value="cancel" type="submit" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="muted">Tus datos (nombre, teléfono y dirección) se guardan solo en este dispositivo para llenar tus pedidos. No se envían a ningún servidor: solo llegan a Sandra Empanadas cuando tú envías un pedido por WhatsApp.</p>
+      <p class="muted">Los precios pueden cambiar sin previo aviso. El pedido queda confirmado cuando te respondemos por WhatsApp. El costo del delivery depende del sector.</p>
+      <p class="muted">Puedes borrar tus datos cuando quieras desde "Mi cuenta → Cerrar sesión".</p>
+      <div class="modal-actions"><button class="btn btn-primary" value="ok" type="submit">Entendido</button></div>
+    </form>
+  </dialog>
+
+  <!-- ===== Modal: PIN de administrador ===== -->
+  <dialog class="modal" id="modalPin">
+    <form method="dialog" class="modal-card modal-sm" id="formPin">
+      <div class="modal-head">
+        <h3>Acceso administrador</h3>
+        <button class="icon-btn" value="cancel" type="submit" aria-label="Cerrar">✕</button>
+      </div>
+      <label>PIN
+        <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••" />
+      </label>
+      <p class="error" id="pinError" hidden>PIN incorrecto. Intenta de nuevo.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btnValidarPin">Abrir panel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Modal: Panel de administrador ===== -->
+  <dialog class="modal modal-full" id="modalAdmin">
+    <div class="modal-card">
+      <div class="modal-head sticky-head">
+        <h3>Panel de administrador</h3>
+        <button class="icon-btn" type="button" id="btnCerrarAdmin" aria-label="Cerrar">✕</button>
+      </div>
+
+      <p class="muted">Los cambios se guardan al instante en este navegador (localStorage).</p>
+
+      <div class="admin-section">
+        <h4>Productos</h4>
+        <div class="admin-filter">
+          <label>Filtrar por categoría
+            <select id="adminFiltro"></select>
+          </label>
+        </div>
+        <div id="adminLista" class="admin-list"></div>
+      </div>
+
+      <div class="admin-section">
+        <h4>Agregar producto</h4>
+        <form id="formNuevo" class="admin-new">
+          <label>Nombre <input type="text" id="nuevoNombre" required /></label>
+          <label>Descripción <input type="text" id="nuevoDesc" /></label>
+          <div class="row-2">
+            <label>Precio RD$ <input type="number" id="nuevoPrecio" min="0" step="5" value="0" /></label>
+            <label>Categoría <select id="nuevoCategoria"></select></label>
+          </div>
+          <div class="row-2">
+            <label>Estado
+              <select id="nuevoEstado">
+                <option value="disponible">Disponible</option>
+                <option value="agotado">Agotado</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="nuevoCotizar" /> Solo cotizar por WhatsApp</label>
+          </div>
+          <button class="btn btn-primary" type="submit">Agregar producto</button>
+        </form>
+      </div>
+
+      <div class="admin-section">
+        <h4>Seguridad</h4>
+        <form id="formPinNuevo" class="row-2 align-end">
+          <label>Nuevo PIN (4 a 12 dígitos)
+            <input type="password" id="pinNuevo" inputmode="numeric" maxlength="12" autocomplete="new-password" />
+          </label>
+          <button class="btn btn-dark" type="submit">Cambiar PIN</button>
+        </form>
+      </div>
+
+      <div class="admin-section danger-zone">
+        <h4>Restaurar</h4>
+        <p class="muted">Vuelve a la lista de productos y precios originales. Tu PIN no cambia.</p>
+        <button class="btn btn-danger" type="button" id="btnRestaurar">Restaurar valores por defecto</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===== Modal: Ver mi pedido ===== -->
+  <dialog class="modal modal-sheet" id="modalPedido">
+    <form class="modal-card" id="formPedido" novalidate>
+      <div class="modal-head sticky-head">
+        <h3>Mi pedido</h3>
+        <button class="icon-btn" type="button" id="btnCerrarPedido" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div id="resumen" class="summary"></div>
+
+      <div id="checkout">
+        <fieldset>
+          <legend>Tus datos</legend>
+          <label>Nombre <input type="text" id="pedNombre" autocomplete="name" required /></label>
+          <label>Teléfono <input type="tel" id="pedTelefono" autocomplete="tel" required /></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Entrega</legend>
+          <div class="segmented">
+            <label><input type="radio" name="entrega" value="recoger" checked /> <span>Recoger en el local</span></label>
+            <label><input type="radio" name="entrega" value="delivery" /> <span>Delivery en La Romana</span></label>
+          </div>
+          <label id="wrapDireccion" hidden>Dirección o referencia
+            <textarea id="pedDireccion" rows="2" placeholder="Sector, calle, número y una referencia (ej.: frente al colmado…)"></textarea>
+          </label>
+          <p class="muted small" id="notaDelivery" hidden>El costo del delivery se confirma por WhatsApp según tu sector.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Método de pago</legend>
+          <div class="segmented">
+            <label><input type="radio" name="pago" value="efectivo" checked /> <span>Efectivo</span></label>
+            <label><input type="radio" name="pago" value="transferencia" /> <span>Transferencia</span></label>
+          </div>
+          <label id="wrapPagoCon">¿Con cuánto vas a pagar? (RD$)
+            <input type="number" id="pedPagoCon" min="0" step="50" placeholder="Ej.: 1000" />
+          </label>
+          <p class="muted small" id="cambioTxt"></p>
+          <p class="muted small" id="notaTransfer" hidden>Te enviaremos los datos de la cuenta por WhatsApp para completar la transferencia.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Notas</legend>
+          <textarea id="pedNotas" rows="2" placeholder="Ej.: sin picante, bien doraditas, hora de retiro…"></textarea>
+        </fieldset>
+
+        <p class="error" id="pedidoError" hidden></p>
+
+        <div class="modal-actions sticky-foot">
+          <button type="button" class="btn btn-ghost" id="btnVaciar">Vaciar</button>
+          <button type="submit" class="btn btn-whatsapp btn-block" id="btnEnviar">Enviar pedido por WhatsApp</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Aviso breve -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
