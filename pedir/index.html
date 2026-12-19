@@ -6,6 +6,14 @@
   <title>Sandra Empanadas · Haz tu pedido aquí</title>
   <meta name="description" content="Pide empanadas de yuca, quipes, cativías, hojuelas y picaderas en La Romana. Recoge en el local o pide delivery por WhatsApp." />
   <meta name="theme-color" content="#B84327" />
+  <!-- App instalable (Android e iOS) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Sandra Empanadas" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <!-- Fuente opcional: si no carga, se usa una cursiva del sistema -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,6 +44,10 @@
         </div>
 
         <div class="top-actions">
+          <button class="chip-btn chip-install" id="btnInstalar" type="button" hidden title="Descargar la app">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
+            <span class="hide-xs">Descargar app</span>
+          </button>
           <button class="chip-btn" id="btnEntrar" type="button" hidden>
             <span id="entrarLabel">Mi cuenta</span>
           </button>
@@ -106,6 +118,12 @@
       <button type="button" class="link-btn" id="btnSinCuenta">Ver el menú sin crear cuenta</button>
     </section>
 
+    <button type="button" class="install-card" id="cardInstalar" hidden>
+      <img src="icons/icon-192.png" alt="" width="48" height="48" />
+      <span class="install-txt"><strong>Descarga la app</strong><small>Para Android y iPhone. Pide más rápido desde tu pantalla de inicio.</small></span>
+      <span class="install-go">Instalar</span>
+    </button>
+
     <section class="features">
       <div class="feature">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
@@ -170,6 +188,41 @@
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="btnSalir">Cerrar sesión</button>
         <button type="button" class="btn btn-primary" id="btnGuardarCuenta">Guardar cambios</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Modal: Descargar la app ===== -->
+  <dialog class="modal" id="modalInstalar">
+    <form method="dialog" class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3>Descarga la app</h3>
+        <button class="icon-btn" value="cancel" type="submit" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="install-hero">
+        <img src="icons/icon-192.png" alt="" width="64" height="64" />
+        <p class="muted">Ten Sandra Empanadas en tu pantalla de inicio, como cualquier app. Es gratis y casi no ocupa espacio.</p>
+      </div>
+      <div class="install-steps" id="pasosIOS" hidden>
+        <p class="install-os">En iPhone o iPad (Safari)</p>
+        <ol>
+          <li>Toca el botón <strong>Compartir</strong> <svg viewBox="0 0 24 24" width="18" height="18" aria-label="Compartir"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> abajo (o arriba en iPad).</li>
+          <li>Baja y elige <strong>Agregar a pantalla de inicio</strong>.</li>
+          <li>Toca <strong>Agregar</strong>. Listo.</li>
+        </ol>
+        <p class="install-nota" id="avisoSafari" hidden>Si abriste este enlace desde WhatsApp o Instagram, ábrelo primero en Safari.</p>
+      </div>
+      <div class="install-steps" id="pasosAndroid" hidden>
+        <p class="install-os">En Android (Chrome)</p>
+        <ol>
+          <li>Toca el menú <strong>⋮</strong> arriba a la derecha.</li>
+          <li>Elige <strong>Instalar app</strong> o <strong>Agregar a pantalla principal</strong>.</li>
+          <li>Confirma con <strong>Instalar</strong>.</li>
+        </ol>
+      </div>
+      <div class="modal-actions install-actions">
+        <button type="button" class="btn btn-primary btn-big" id="btnInstalarAhora" hidden>Instalar ahora</button>
+        <button class="btn btn-ghost" value="ok" type="submit" id="btnInstalarListo">Entendido</button>
       </div>
     </form>
   </dialog>
@@ -325,5 +378,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
+  <script src="instalar.js"></script>
 </body>
 </html>

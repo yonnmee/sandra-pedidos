@@ -1,0 +1,19 @@
+{
+  "name": "Sandra Empanadas · Haz tu pedido",
+  "short_name": "Sandra Empanadas",
+  "description": "Pide empanadas de yuca, quipes, cativías, hojuelas y picaderas en La Romana.",
+  "lang": "es-DO",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF6EE",
+  "theme_color": "#B84327",
+  "categories": ["food", "shopping"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
