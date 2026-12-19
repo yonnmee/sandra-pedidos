@@ -34,16 +34,13 @@
     // Hojuelas y cativías
     { id: "hojuela-viaje", nombre: "Hojuela viaje", desc: "", precio: 20, categoria: "hojuelas", estado: "disponible", cotizar: false },
     { id: "hojuela-grande", nombre: "Hojuela grande", desc: "", precio: 16, categoria: "hojuelas", estado: "disponible", cotizar: false },
-    { id: "hojuela-negocio", nombre: "Hojuela negocio", desc: "", precio: 15, categoria: "hojuelas", estado: "disponible", cotizar: false },
     { id: "hojuela-mediana", nombre: "Hojuela mediana", desc: "", precio: 8, categoria: "hojuelas", estado: "disponible", cotizar: false },
     { id: "hojuela-pequena", nombre: "Hojuela pequeña", desc: "", precio: 7, categoria: "hojuelas", estado: "disponible", cotizar: false },
     { id: "cativia-pollo", nombre: "Cativía de yuca de pollo", desc: "Hojuela de yuca rellena de pollo.", precio: 50, categoria: "hojuelas", estado: "disponible", cotizar: false },
     { id: "cativia-res", nombre: "Cativía de yuca de res", desc: "Hojuela de yuca rellena de res.", precio: 50, categoria: "hojuelas", estado: "disponible", cotizar: false },
     // Empanadas
-    { id: "emp-grande-pollo-negocio", nombre: "Empanada grande de pollo (negocio)", desc: "Precio para negocios.", precio: 40, categoria: "empanadas", estado: "disponible", cotizar: false },
-    { id: "emp-grande-res-negocio", nombre: "Empanada grande de res (negocio)", desc: "Precio para negocios.", precio: 40, categoria: "empanadas", estado: "disponible", cotizar: false },
-    { id: "emp-grande-pollo-consumidor", nombre: "Empanada grande de pollo (consumidor)", desc: "Precio para consumidor.", precio: 45, categoria: "empanadas", estado: "disponible", cotizar: false },
-    { id: "emp-grande-res-consumidor", nombre: "Empanada grande de res (consumidor)", desc: "Precio para consumidor.", precio: 45, categoria: "empanadas", estado: "disponible", cotizar: false },
+    { id: "emp-grande-pollo-consumidor", nombre: "Empanada grande de pollo", desc: "", precio: 45, categoria: "empanadas", estado: "disponible", cotizar: false },
+    { id: "emp-grande-res-consumidor", nombre: "Empanada grande de res", desc: "", precio: 45, categoria: "empanadas", estado: "disponible", cotizar: false },
     // Quipes y bocadillos
     { id: "quipe-res", nombre: "Quipe de res", desc: "Kipe de trigo relleno de carne de res.", precio: 40, categoria: "quipes", estado: "disponible", cotizar: false },
     { id: "bollito-yuca", nombre: "Bollito de yuca", desc: "Bolitas de yuca rellenas de queso.", precio: 25, categoria: "quipes", estado: "disponible", cotizar: false },
