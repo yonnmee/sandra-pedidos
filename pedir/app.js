@@ -189,6 +189,42 @@
     if (activa) activa.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
   });
 
+  /* ---------- Casilla de cantidad ---------- */
+  const CANTIDAD_MAXIMA = 9999;
+  const casillaCantidad = (p, cant) =>
+    `<input class="qty-num" type="text" inputmode="numeric" placeholder="0" autocomplete="off" data-cant="${esc(p.id)}" value="${cant || ""}" aria-label="Cantidad de ${esc(p.nombre)}" ${p.estado === "agotado" ? "disabled" : ""} />`;
+
+  // Mientras se escribe no se vuelve a pintar la casilla, para no perder el cursor
+  function escribirCantidad(campo) {
+    const p = buscarProducto(campo.dataset.cant);
+    if (!p || p.cotizar || p.estado === "agotado") return;
+    const limpio = campo.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 4);
+    if (campo.value !== limpio) campo.value = limpio;
+    const cant = Math.min(CANTIDAD_MAXIMA, Number(limpio) || 0);
+    if (cant === 0) delete carrito[p.id]; else carrito[p.id] = cant;
+    guardarCarrito();
+    actualizarBarra(false);
+    campo.closest(".qty").querySelector("[data-menos]").disabled = cant === 0;
+  }
+  function activarCasillas(cont, alEscribir, alTerminar) {
+    cont.addEventListener("focusin", (e) => { if (e.target.matches("[data-cant]")) e.target.select(); });
+    cont.addEventListener("input", (e) => {
+      if (!e.target.matches("[data-cant]")) return;
+      escribirCantidad(e.target);
+      if (alEscribir) alEscribir(e.target);
+    });
+    cont.addEventListener("focusout", (e) => {
+      if (!e.target.matches("[data-cant]")) return;
+      const cant = carrito[e.target.dataset.cant] || 0;
+      e.target.value = cant || "";
+      if (alTerminar) alTerminar(cant);
+    });
+    // Enter confirma la cantidad sin enviar el pedido
+    cont.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.matches("[data-cant]")) { e.preventDefault(); e.target.blur(); }
+    });
+  }
+
   /* ---------- Catálogo ---------- */
   function pintarCatalogo() {
     const lista = productos.filter((p) => p.categoria === categoriaActiva);
@@ -216,7 +252,7 @@
         abajo = `<span class="price">${formatoRD(p.precio)}</span>
           <div class="qty" role="group" aria-label="Cantidad de ${esc(p.nombre)}">
             <button type="button" data-menos="${esc(p.id)}" aria-label="Quitar uno" ${cant === 0 ? "disabled" : ""}>−</button>
-            <output aria-live="polite">${cant}</output>
+            ${casillaCantidad(p, cant)}
             <button type="button" class="plus" data-mas="${esc(p.id)}" aria-label="Agregar uno" ${agotado ? "disabled" : ""}>+</button>
           </div>`;
       }
@@ -232,7 +268,7 @@
     const p = buscarProducto(id);
     if (!p || p.cotizar) return;
     if (delta > 0 && p.estado === "agotado") return;
-    const nueva = Math.max(0, Math.min(999, (carrito[id] || 0) + delta));
+    const nueva = Math.max(0, Math.min(CANTIDAD_MAXIMA, (carrito[id] || 0) + delta));
     if (nueva === 0) delete carrito[id]; else carrito[id] = nueva;
     guardarCarrito();
     pintarCatalogo();
@@ -256,6 +292,8 @@
     else if (b.dataset.menos) cambiarCantidad(b.dataset.menos, -1);
     else if (b.dataset.cotizar) cotizar(b.dataset.cotizar);
   });
+
+  activarCasillas($("#catalogo"));
 
   /* ---------- Carrito y barra ---------- */
   function lineasCarrito() {
@@ -293,15 +331,15 @@
       <div class="line">
         <div>
           <div class="line-name">${esc(l.p.nombre)}</div>
-          <div class="line-meta">${l.cant} × ${formatoRD(l.p.precio)} = <strong>${formatoRD(l.sub)}</strong></div>
+          <div class="line-meta" data-meta="${esc(l.p.id)}">${l.cant} × ${formatoRD(l.p.precio)} = <strong>${formatoRD(l.sub)}</strong></div>
         </div>
         <div class="qty" role="group" aria-label="Cantidad de ${esc(l.p.nombre)}">
           <button type="button" data-menos="${esc(l.p.id)}" aria-label="Quitar uno">−</button>
-          <output>${l.cant}</output>
+          ${casillaCantidad(l.p, l.cant)}
           <button type="button" class="plus" data-mas="${esc(l.p.id)}" aria-label="Agregar uno" ${l.p.estado === "agotado" ? "disabled" : ""}>+</button>
         </div>
       </div>`).join("") +
-      `<div class="total-row"><span>Total</span><span>${formatoRD(total)}</span></div>`;
+      `<div class="total-row"><span>Total</span><span id="resumenTotal">${formatoRD(total)}</span></div>`;
     actualizarCambio();
   }
   $("#resumen").addEventListener("click", (e) => {
@@ -310,6 +348,16 @@
     if (b.dataset.mas) cambiarCantidad(b.dataset.mas, 1);
     else if (b.dataset.menos) cambiarCantidad(b.dataset.menos, -1);
   });
+
+  activarCasillas($("#resumen"), (campo) => {
+    const p = buscarProducto(campo.dataset.cant);
+    const cant = carrito[p.id] || 0;
+    const meta = campo.closest(".line").querySelector("[data-meta]");
+    meta.innerHTML = `${cant} × ${formatoRD(p.precio)} = <strong>${formatoRD(cant * Number(p.precio || 0))}</strong>`;
+    $("#resumenTotal").textContent = formatoRD(totales().total);
+    actualizarCambio();
+    pintarCatalogo();
+  }, (cant) => { if (cant === 0) pintarResumen(); });
 
   function valorRadio(nombre) {
     const r = document.querySelector(`input[name="${nombre}"]:checked`);

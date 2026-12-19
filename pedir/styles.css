@@ -304,7 +304,12 @@ button, a, label { -webkit-tap-highlight-color: transparent; }
   border-color: rgba(255,255,255,.34); background: var(--color-cta); color: var(--color-cta-text);
   box-shadow: inset 0 1px 1px rgba(255,255,255,.34), 0 3px 9px rgba(184,67,39,.30);
 }
-.qty output { min-width: 38px; padding: 0 4px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.qty input[type="text"].qty-num {
+  width: 54px; min-height: 38px; height: 38px; margin: 0 5px; padding: 0 4px; border-radius: 12px;
+  background: var(--color-surface); text-align: center; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.qty input.qty-num::placeholder { color: var(--color-text); font-weight: 800; }
+.qty input.qty-num:disabled { opacity: .55; cursor: not-allowed; }
 .qty button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 
 .empty { text-align: center; color: var(--color-text-muted); padding: 30px 10px; }
@@ -489,7 +494,8 @@ legend + * { clear: both; }
 }
 @media (max-width: 430px) {
   .wa-label { display: none; }
-  .btn-order { min-width: 0; }
+  .bottom-bar .btn-order { min-width: 0; gap: 6px; padding: 10px 12px; font-size: .86rem; }
+  .bar-total { font-size: .86rem; }
   .sticky-foot .btn { padding: 13px 14px; font-size: .92rem; }
 }
 @media (max-width: 380px) {
@@ -512,8 +518,8 @@ legend + * { clear: both; }
   .chip-dark { padding: 0; }
   #entrarLabel { max-width: 54px; }
   .bottom-bar .btn { padding: 10px 12px; }
-  .bottom-bar .btn-order { gap: 6px; font-size: .88rem; }
-  .bar-total { font-size: .85rem; }
+  .bottom-bar .btn-order { gap: 5px; padding: 10px 8px; font-size: .78rem; }
+  .bar-total { font-size: .78rem; }
   .count-badge { padding: 0 5px; }
   .sticky-foot .btn { padding: 11px 13px; font-size: .9rem; }
 }
