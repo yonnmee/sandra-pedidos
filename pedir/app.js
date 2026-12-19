@@ -1,6 +1,7 @@
 /* =========================================================
    Sandra Empanadas · Pedidos
-   JavaScript puro, sin dependencias. Datos en localStorage.
+   JavaScript puro, sin dependencias. El menú se lee de /api/catalogo;
+   carrito y cuenta se guardan en localStorage.
    ========================================================= */
 (function () {
   "use strict";
@@ -20,8 +21,6 @@
     }
   };
 
-  const PIN_POR_DEFECTO = "1234";
-
   const CATEGORIAS = [
     { id: "hojuelas", nombre: "Hojuelas y cativías", nota: "Hojuelas en varios tamaños y cativías de yuca rellenas." },
     { id: "empanadas", nombre: "Empanadas", nota: "Empanadas de yuca, doraditas y hechas al momento." },
@@ -29,7 +28,7 @@
     { id: "picaderas", nombre: "Picaderas por encargo", nota: "Crudas para freír o fritas listas para servir. Precio por unidad. Escribe la fecha del encargo en las notas del pedido." }
   ];
 
-  // Precios iniciales de referencia: edítalos desde el panel de administrador.
+  // Menú de respaldo: se usa si aún no se ha guardado ninguno desde el panel o si falla la conexión.
   const PRODUCTOS_POR_DEFECTO = [
     // Hojuelas y cativías
     { id: "hojuela-viaje", nombre: "Hojuela viaje", desc: "", precio: 20, categoria: "hojuelas", estado: "disponible", cotizar: false },
@@ -64,8 +63,7 @@
 
   /* ---------- Almacenamiento seguro ---------- */
   const CLAVES = {
-    productos: "se_productos_v1",
-    pin: "se_pin_v1",
+    catalogo: "se_catalogo_v1", // última copia del menú publicado
     cliente: "se_cliente_v1",
     carrito: "se_carrito_v1",
     cuentas: "se_cuentas_v1"
@@ -88,16 +86,18 @@
   const clonar = (o) => JSON.parse(JSON.stringify(o));
 
   /* ---------- Estado ---------- */
-  let productos = almacen.leer(CLAVES.productos, null);
-  if (!Array.isArray(productos) || productos.length === 0) productos = clonar(PRODUCTOS_POR_DEFECTO);
+  const copiaCatalogo = () => {
+    const c = almacen.leer(CLAVES.catalogo, null);
+    return Array.isArray(c) ? c : [];
+  };
+  let productos = copiaCatalogo();
+  let catalogoListo = false; // true cuando el servidor ya confirmó el menú vigente
+  let cargandoCatalogo = true;
   let carrito = almacen.leer(CLAVES.carrito, {}) || {};
   let cliente = almacen.leer(CLAVES.cliente, null);
   let categoriaActiva = CATEGORIAS[0].id;
-  let adminDesbloqueado = false;
 
-  const guardarProductos = () => almacen.guardar(CLAVES.productos, productos);
   const guardarCarrito = () => almacen.guardar(CLAVES.carrito, carrito);
-  const obtenerPin = () => String(almacen.leer(CLAVES.pin, PIN_POR_DEFECTO) || PIN_POR_DEFECTO);
 
   /* ---------- Utilidades ---------- */
   const $ = (sel) => document.querySelector(sel);
@@ -126,7 +126,10 @@
   }
   // Cerrar al tocar el fondo
   document.querySelectorAll("dialog.modal").forEach((dlg) => {
-    dlg.addEventListener("click", (e) => { if (e.target === dlg) cerrarModal(dlg); });
+    dlg.addEventListener("click", (e) => {
+      if (e.target !== dlg) return;
+      if (dlg.id === "modalAdmin") cerrarPanel(); else cerrarModal(dlg);
+    });
   });
 
   function enlaceWhatsApp(texto) {
@@ -168,6 +171,38 @@
       $("#statusText").textContent = msg;
     }
   }
+
+  /* ---------- Menú publicado ---------- */
+  let ultimaCarga = 0;
+  function mostrarProductos(lista) {
+    productos = lista;
+    lineasCarrito(); guardarCarrito();
+    pintarCatalogo();
+    actualizarBarra(false);
+    if ($("#modalPedido").open) pintarResumen();
+  }
+  async function cargarCatalogo() {
+    const corte = new AbortController();
+    const reloj = setTimeout(() => corte.abort(), 8000);
+    try {
+      const r = await fetch("api/catalogo", { signal: corte.signal });
+      if (!r.ok) throw new Error("catálogo " + r.status);
+      const datos = await r.json();
+      const lista = Array.isArray(datos.productos) ? datos.productos : clonar(PRODUCTOS_POR_DEFECTO);
+      ultimaCarga = Date.now();
+      catalogoListo = true; cargandoCatalogo = false;
+      almacen.guardar(CLAVES.catalogo, lista);
+      mostrarProductos(lista);
+    } catch (e) {
+      // Sin conexión con el servidor: última copia conocida o menú de respaldo
+      cargandoCatalogo = false;
+      mostrarProductos(productos.length ? productos : clonar(PRODUCTOS_POR_DEFECTO));
+    } finally { clearTimeout(reloj); }
+  }
+  // Una pestaña que quedó abierta vuelve a pedir los precios al regresar a ella
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - ultimaCarga > 5 * 60 * 1000) cargarCatalogo();
+  });
 
   /* ---------- Pestañas ---------- */
   function pintarPestanas() {
@@ -230,7 +265,7 @@
     const lista = productos.filter((p) => p.categoria === categoriaActiva);
     const cont = $("#catalogo");
     if (lista.length === 0) {
-      cont.innerHTML = `<p class="empty">No hay productos en esta categoría por ahora.</p>`;
+      cont.innerHTML = `<p class="empty">${cargandoCatalogo && !productos.length ? "Cargando el menú…" : "No hay productos en esta categoría por ahora."}</p>`;
       return;
     }
     cont.innerHTML = lista.map((p) => {
@@ -301,6 +336,8 @@
     Object.keys(carrito).forEach((id) => {
       const p = buscarProducto(id);
       const cant = carrito[id];
+      // Un producto desconocido solo se quita cuando ya se sabe cuál es el menú vigente
+      if (!p && !catalogoListo) return;
       if (!p || p.cotizar || !cant) { delete carrito[id]; return; }
       lineas.push({ p, cant, sub: cant * Number(p.precio || 0) });
     });
@@ -623,42 +660,141 @@
       dropdown.hidden = true; menuBtn.setAttribute("aria-expanded", "false");
     }
   });
-  $("#btnAbrirPanel").addEventListener("click", () => {
-    dropdown.hidden = true; menuBtn.setAttribute("aria-expanded", "false");
-    if (adminDesbloqueado) { abrirPanel(); return; }
-    $("#pinInput").value = "";
-    $("#pinError").hidden = true;
-    abrirModal($("#modalPin"));
-    setTimeout(() => $("#pinInput").focus(), 50);
-  });
-  function validarPin() {
-    if ($("#pinInput").value === obtenerPin()) {
-      adminDesbloqueado = true; // solo durante esta visita
-      cerrarModal($("#modalPin"));
-      abrirPanel();
-    } else {
-      $("#pinError").hidden = false;
-      $("#pinInput").select();
-    }
+  // La sesión la valida siempre el servidor con una cookie que esta página no puede leer
+  async function api(ruta, opciones = {}) {
+    let r;
+    try {
+      r = await fetch("api/admin/" + ruta, {
+        method: opciones.method || "GET",
+        headers: opciones.datos ? { "Content-Type": "application/json" } : {},
+        body: opciones.datos ? JSON.stringify(opciones.datos) : undefined
+      });
+    } catch (e) { return { ok: false, status: 0, datos: { error: "Sin conexión. Revisa tu internet e intenta de nuevo." } }; }
+    const datos = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, datos };
   }
-  $("#btnValidarPin").addEventListener("click", validarPin);
-  $("#pinInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); validarPin(); } });
+
+  function pedirClave(mensaje) {
+    $("#claveInput").value = "";
+    $("#claveError").textContent = mensaje || "";
+    $("#claveError").hidden = !mensaje;
+    abrirModal($("#modalClave"));
+    setTimeout(() => $("#claveInput").focus(), 50);
+  }
+  $("#btnAbrirPanel").addEventListener("click", async () => {
+    dropdown.hidden = true; menuBtn.setAttribute("aria-expanded", "false");
+    const r = await api("session");
+    if (r.ok && r.datos.authenticated) abrirPanel(); else pedirClave(r.ok ? "" : r.datos.error);
+  });
+  async function validarClave() {
+    const btn = $("#btnValidarClave");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    const r = await api("login", { method: "POST", datos: { password: $("#claveInput").value } });
+    btn.disabled = false;
+    if (!r.ok) {
+      $("#claveError").textContent = r.status === 401 ? "Contraseña incorrecta. Intenta de nuevo." : r.datos.error || "No se pudo entrar. Intenta de nuevo.";
+      $("#claveError").hidden = false;
+      $("#claveInput").select();
+      return;
+    }
+    $("#claveInput").value = "";
+    cerrarModal($("#modalClave"));
+    // Si la sesión venció con el panel abierto, se conserva lo que se estaba editando
+    if ($("#modalAdmin").open) estadoAdmin("Sesión renovada. Pulsa Guardar otra vez."); else abrirPanel();
+  }
+  $("#btnValidarClave").addEventListener("click", validarClave);
+  $("#claveInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); validarClave(); } });
 
   const opcionesCategoria = (sel) => CATEGORIAS.map((c) => `<option value="${esc(c.id)}" ${c.id === sel ? "selected" : ""}>${esc(c.nombre)}</option>`).join("");
 
-  function abrirPanel() {
+  // El panel trabaja sobre un borrador: nada llega a los clientes hasta pulsar Guardar
+  let borrador = [];
+  let versionMenu = null;
+  let hayCambios = false;
+  let guardando = false;
+
+  function estadoAdmin(texto, esError) {
+    const e = $("#adminEstado");
+    e.textContent = texto;
+    e.className = esError ? "error" : "muted";
+  }
+  function marcarCambios() {
+    hayCambios = true;
+    $("#btnGuardarMenu").disabled = guardando;
+    if (!guardando) estadoAdmin("Tienes cambios sin guardar.");
+  }
+  async function abrirPanel() {
     $("#adminFiltro").innerHTML = `<option value="todas">Todas</option>` + opcionesCategoria("");
     $("#adminFiltro").value = "todas";
     $("#nuevoCategoria").innerHTML = opcionesCategoria(categoriaActiva);
-    pintarAdmin();
+    borrador = []; versionMenu = null; hayCambios = false;
+    $("#adminLista").innerHTML = "";
+    $("#adminContenido").hidden = true;
+    $("#btnGuardarMenu").disabled = true;
+    estadoAdmin("Cargando el menú…");
     abrirModal($("#modalAdmin"));
+    const r = await api("catalogo");
+    if (r.status === 401) { cerrarModal($("#modalAdmin")); pedirClave("Tu sesión venció. Entra de nuevo."); return; }
+    if (!r.ok) { estadoAdmin(r.datos.error || "No se pudo cargar el menú.", true); return; }
+    borrador = r.datos.productos || clonar(PRODUCTOS_POR_DEFECTO);
+    versionMenu = r.datos.version;
+    $("#adminContenido").hidden = false;
+    estadoAdmin("Sin cambios.");
+    pintarAdmin();
   }
-  $("#btnCerrarAdmin").addEventListener("click", () => cerrarModal($("#modalAdmin")));
+  function cerrarPanel() {
+    if (guardando) return;
+    if (hayCambios && !confirm("Tienes cambios sin guardar. ¿Cerrar y perderlos?")) return;
+    hayCambios = false;
+    cerrarModal($("#modalAdmin"));
+  }
+  $("#btnCerrarAdmin").addEventListener("click", cerrarPanel);
+  $("#modalAdmin").addEventListener("cancel", (e) => { e.preventDefault(); cerrarPanel(); });
+  window.addEventListener("beforeunload", (e) => { if (hayCambios) e.preventDefault(); });
+
+  $("#btnGuardarMenu").addEventListener("click", async () => {
+    if (guardando) return;
+    const malo = borrador.find((p) => !p.nombre.trim() || (!p.cotizar && !(p.precio > 0)));
+    if (malo) {
+      estadoAdmin(malo.nombre.trim() ? `Escribe un precio mayor que 0 en "${malo.nombre}".` : "Hay un producto sin nombre.", true);
+      return;
+    }
+    guardando = true; hayCambios = false;
+    $("#btnGuardarMenu").disabled = true;
+    estadoAdmin("Guardando…");
+    const r = await api("catalogo", { method: "PUT", datos: { productos: borrador, version: versionMenu } });
+    guardando = false;
+    if (!r.ok) {
+      hayCambios = true;
+      $("#btnGuardarMenu").disabled = false;
+      if (r.status === 409) estadoAdmin("El menú se cambió desde otro dispositivo. Cierra el panel y ábrelo de nuevo para ver la última versión.", true);
+      else estadoAdmin(r.datos.error || "No se pudo guardar. Intenta de nuevo.", true);
+      if (r.status === 401) pedirClave("Tu sesión venció. Entra de nuevo; tus cambios siguen aquí.");
+      return;
+    }
+    versionMenu = r.datos.version;
+    catalogoListo = true; ultimaCarga = Date.now();
+    almacen.guardar(CLAVES.catalogo, r.datos.productos);
+    mostrarProductos(r.datos.productos);
+    // Lo que se haya editado mientras se guardaba sigue pendiente
+    $("#btnGuardarMenu").disabled = !hayCambios;
+    estadoAdmin(hayCambios ? "Tienes cambios sin guardar." : "Guardado. Los clientes lo verán en unos 5 minutos.");
+  });
+
+  $("#btnSalirAdmin").addEventListener("click", async () => {
+    if (hayCambios && !confirm("Tienes cambios sin guardar. ¿Salir y perderlos?")) return;
+    const r = await api("logout", { method: "POST" });
+    if (!r.ok) { estadoAdmin(r.datos.error || "No se pudo cerrar la sesión.", true); return; }
+    hayCambios = false;
+    cerrarModal($("#modalAdmin"));
+    aviso("Sesión de administrador cerrada.");
+  });
   $("#adminFiltro").addEventListener("change", pintarAdmin);
 
   function pintarAdmin() {
     const filtro = $("#adminFiltro").value;
-    const lista = productos.filter((p) => filtro === "todas" || p.categoria === filtro);
+    const lista = borrador.filter((p) => filtro === "todas" || p.categoria === filtro);
     $("#adminLista").innerHTML = lista.length === 0 ? `<p class="muted">Sin productos.</p>` : lista.map((p) => `
       <div class="admin-item" data-id="${esc(p.id)}">
         <label>Nombre <input type="text" data-campo="nombre" value="${esc(p.nombre)}" /></label>
@@ -678,28 +814,19 @@
       </div>`).join("");
   }
 
-  // Edición en vivo: cada cambio se guarda al instante
   $("#adminLista").addEventListener("input", manejarEdicion);
   $("#adminLista").addEventListener("change", manejarEdicion);
   function manejarEdicion(e) {
     const campoEl = e.target.closest("[data-campo]");
     if (!campoEl) return;
     const item = e.target.closest(".admin-item");
-    const p = buscarProducto(item.dataset.id);
+    const p = borrador.find((x) => x.id === item.dataset.id);
     if (!p) return;
     const campo = campoEl.dataset.campo;
     if (campo === "precio") p.precio = Math.max(0, Number(campoEl.value) || 0);
     else if (campo === "cotizar") p.cotizar = campoEl.checked;
     else p[campo] = campoEl.value;
-    if (campo === "nombre" && !p.nombre.trim()) return; // espera a que haya nombre
-    if ((campo === "cotizar" && p.cotizar) || (campo === "estado" && p.estado === "agotado")) {
-      // un producto agotado o de cotización no puede quedar en el carrito con cantidad nueva
-      if (p.cotizar) delete carrito[p.id];
-      guardarCarrito();
-    }
-    guardarProductos();
-    pintarCatalogo();
-    actualizarBarra(false);
+    marcarCambios();
     // Si cambió la categoría y hay filtro, refresca la lista al soltar
     if (e.type === "change" && campo === "categoria" && $("#adminFiltro").value !== "todas") pintarAdmin();
   }
@@ -707,13 +834,11 @@
   $("#adminLista").addEventListener("click", (e) => {
     const b = e.target.closest("[data-eliminar]");
     if (!b) return;
-    const p = buscarProducto(b.dataset.eliminar);
+    const p = borrador.find((x) => x.id === b.dataset.eliminar);
     if (!p || !confirm(`¿Eliminar "${p.nombre}"?`)) return;
-    productos = productos.filter((x) => x.id !== p.id);
-    delete carrito[p.id];
-    guardarProductos(); guardarCarrito();
-    pintarAdmin(); pintarCatalogo(); actualizarBarra(false);
-    aviso("Producto eliminado.");
+    borrador = borrador.filter((x) => x.id !== p.id);
+    marcarCambios();
+    pintarAdmin();
   });
 
   $("#formNuevo").addEventListener("submit", (e) => {
@@ -729,47 +854,35 @@
       estado: $("#nuevoEstado").value,
       cotizar: $("#nuevoCotizar").checked
     };
-    productos.push(p);
-    guardarProductos();
+    if (!p.cotizar && !p.precio) { estadoAdmin(`Escribe un precio mayor que 0 en "${nombre}".`, true); $("#nuevoPrecio").focus(); return; }
+    borrador.push(p);
     e.target.reset();
     $("#nuevoCategoria").value = p.categoria;
-    categoriaActiva = p.categoria;
-    pintarPestanas(); pintarCatalogo(); pintarAdmin();
-    aviso(`"${p.nombre}" agregado a ${nombreCategoria(p.categoria)}.`);
-  });
-
-  $("#formPinNuevo").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const pin = $("#pinNuevo").value.trim();
-    if (!/^\d{4,12}$/.test(pin)) { aviso("El PIN debe tener de 4 a 12 dígitos."); return; }
-    almacen.guardar(CLAVES.pin, pin);
-    $("#pinNuevo").value = "";
-    aviso("PIN actualizado.");
+    marcarCambios();
+    estadoAdmin(`"${p.nombre}" agregado a ${nombreCategoria(p.categoria)}. Pulsa Guardar para publicarlo.`);
+    pintarAdmin();
   });
 
   $("#btnRestaurar").addEventListener("click", () => {
-    if (!confirm("¿Restaurar todos los productos y precios por defecto? Se perderán los cambios y productos agregados.")) return;
-    productos = clonar(PRODUCTOS_POR_DEFECTO);
-    guardarProductos();
-    lineasCarrito(); // limpia productos que ya no existen
-    guardarCarrito();
-    pintarAdmin(); pintarCatalogo(); actualizarBarra(false);
-    aviso("Valores por defecto restaurados.");
+    if (!confirm("¿Volver al menú original? Se quitarán los cambios y productos agregados. No se publica hasta que pulses Guardar.")) return;
+    borrador = clonar(PRODUCTOS_POR_DEFECTO);
+    marcarCambios();
+    pintarAdmin();
   });
 
   /* ---------- Sincroniza entre pestañas abiertas ---------- */
   window.addEventListener("storage", (e) => {
-    if (e.key === CLAVES.productos) { productos = almacen.leer(CLAVES.productos, clonar(PRODUCTOS_POR_DEFECTO)); pintarCatalogo(); actualizarBarra(false); }
+    if (e.key === CLAVES.catalogo) { const c = copiaCatalogo(); if (c.length) mostrarProductos(c); }
     if (e.key === CLAVES.carrito) { carrito = almacen.leer(CLAVES.carrito, {}) || {}; pintarCatalogo(); actualizarBarra(false); }
   });
 
   /* ---------- Inicio ---------- */
-  lineasCarrito(); guardarCarrito();
   pintarPestanas();
   pintarCatalogo();
   actualizarBarra(false);
   if (cliente) iniciarSesion(cliente);
   mostrarVista(cliente ? "menu" : "cuenta");
+  cargarCatalogo();
   actualizarHorario();
   setInterval(actualizarHorario, 60 * 1000);
 })();

@@ -188,19 +188,19 @@
     </form>
   </dialog>
 
-  <!-- ===== Modal: PIN de administrador ===== -->
-  <dialog class="modal" id="modalPin">
-    <form method="dialog" class="modal-card modal-sm" id="formPin">
+  <!-- ===== Modal: Contraseña de administrador ===== -->
+  <dialog class="modal" id="modalClave">
+    <form method="dialog" class="modal-card modal-sm" id="formClave">
       <div class="modal-head">
         <h3>Acceso administrador</h3>
         <button class="icon-btn" value="cancel" type="submit" aria-label="Cerrar">✕</button>
       </div>
-      <label>PIN
-        <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••" />
+      <label>Contraseña
+        <input type="password" id="claveInput" autocomplete="current-password" />
       </label>
-      <p class="error" id="pinError" hidden>PIN incorrecto. Intenta de nuevo.</p>
+      <p class="error" id="claveError" role="alert" hidden></p>
       <div class="modal-actions">
-        <button type="button" class="btn btn-primary" id="btnValidarPin">Abrir panel</button>
+        <button type="button" class="btn btn-primary" id="btnValidarClave">Abrir panel</button>
       </div>
     </form>
   </dialog>
@@ -213,8 +213,9 @@
         <button class="icon-btn" type="button" id="btnCerrarAdmin" aria-label="Cerrar">✕</button>
       </div>
 
-      <p class="muted">Los cambios se guardan al instante en este navegador (localStorage).</p>
+      <p class="muted">Haz tus cambios y pulsa Guardar para que los vean todos los clientes.</p>
 
+      <div id="adminContenido" class="admin-new" hidden>
       <div class="admin-section">
         <h4>Productos</h4>
         <div class="admin-filter">
@@ -247,20 +248,18 @@
         </form>
       </div>
 
-      <div class="admin-section">
-        <h4>Seguridad</h4>
-        <form id="formPinNuevo" class="row-2 align-end">
-          <label>Nuevo PIN (4 a 12 dígitos)
-            <input type="password" id="pinNuevo" inputmode="numeric" maxlength="12" autocomplete="new-password" />
-          </label>
-          <button class="btn btn-dark" type="submit">Cambiar PIN</button>
-        </form>
-      </div>
-
       <div class="admin-section danger-zone">
         <h4>Restaurar</h4>
-        <p class="muted">Vuelve a la lista de productos y precios originales. Tu PIN no cambia.</p>
+        <p class="muted">Vuelve a la lista de productos y precios originales. No se publica hasta que pulses Guardar.</p>
         <button class="btn btn-danger" type="button" id="btnRestaurar">Restaurar valores por defecto</button>
+      </div>
+      </div>
+
+      <button type="button" class="link-btn" id="btnSalirAdmin">Cerrar sesión de administrador</button>
+
+      <div class="modal-actions sticky-foot">
+        <p class="muted" id="adminEstado" role="status"></p>
+        <button class="btn btn-primary" type="button" id="btnGuardarMenu" disabled>Guardar</button>
       </div>
     </div>
   </dialog>

@@ -1,6 +1,6 @@
 # Sandra Empanadas · Página de pedidos
 
-Página estática (HTML, CSS y JavaScript puro, sin dependencias ni compilación) para pedir empanadas en La Romana, RD. El pedido se envía por WhatsApp.
+Página de pedidos (HTML, CSS y JavaScript puro, sin compilación) con unas pocas funciones de servidor en Vercel, para pedir empanadas en La Romana, RD. El pedido se envía por WhatsApp.
 
 Responde siempre en español, con explicaciones cortas y sin tecnicismos.
 
@@ -17,14 +17,17 @@ Responde siempre en español, con explicaciones cortas y sin tecnicismos.
 
 - `pedir/index.html`: estructura, ventanas y textos.
 - `pedir/styles.css`: diseño. Los colores y efectos están como variables en `:root`.
-- `pedir/app.js`: productos, carrito, cuentas, administrador y mensaje de WhatsApp.
+- `pedir/app.js`: menú, carrito, cuentas, panel de administrador y mensaje de WhatsApp.
+- `pedir/api/`: funciones de servidor. `admin/login`, `admin/logout`, `admin/session` (acceso), `admin/catalogo` (leer y guardar el menú) y `catalogo` (menú público). Todo endpoint privado empieza con `requireAdmin(request)`, de `_lib/auth.js`.
 
 ## Datos del negocio
 
 - WhatsApp: `18098132962` (visible como 809-813-2962). Está en `NEGOCIO` de `app.js` y también escrito en `index.html`: si cambia, actualiza los dos.
 - Horario: lunes a sábado de 8:00 a. m. a 6:00 p. m.; domingo de 8:00 a. m. a 3:00 p. m. Está en `NEGOCIO.horario` y en los textos del encabezado y del pie de `index.html`.
-- Precios en RD$. Se cambian en `PRODUCTOS_POR_DEFECTO` de `app.js`.
-- Los cambios del panel de administrador solo se guardan en ese navegador (`localStorage`); no cambian lo que ven los clientes. Un navegador con productos guardados desde el panel seguirá mostrando los suyos aunque cambie `app.js`.
+- Precios en RD$. Los vigentes están en Vercel Blob y los cambia la persona desde el panel. `PRODUCTOS_POR_DEFECTO` de `app.js` es solo el respaldo: cambiarlo no modifica un menú ya guardado desde el panel.
+- El panel se abre con la contraseña `ADMIN_PASSWORD` de Vercel. Sus cambios llegan a todos los clientes al pulsar Guardar, en unos 5 minutos.
+- Variables en Vercel: `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` y `BLOB_READ_WRITE_TOKEN`. Nunca las escribas en el código: los repositorios son públicos.
+- Las categorías están en `CATEGORIAS` de `app.js` y también en `api/_lib/catalogo.js`: si cambian, actualiza las dos.
 
 ## Diseño: Liquid Glass
 
