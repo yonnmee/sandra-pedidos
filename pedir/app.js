@@ -176,7 +176,9 @@
     categoriaActiva = b.dataset.cat;
     pintarPestanas();
     pintarCatalogo();
-    b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    // pintarPestanas() recrea los botones: hay que buscar el nuevo, no usar "b"
+    const activa = $('#tabs .tab[aria-selected="true"]');
+    if (activa) activa.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
   });
 
   /* ---------- Catálogo ---------- */
