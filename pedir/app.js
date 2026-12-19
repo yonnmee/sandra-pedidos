@@ -23,19 +23,27 @@
   const PIN_POR_DEFECTO = "1234";
 
   const CATEGORIAS = [
+    { id: "hojuelas", nombre: "Hojuelas y cativías", nota: "Hojuelas en varios tamaños y cativías de yuca rellenas." },
     { id: "empanadas", nombre: "Empanadas", nota: "Empanadas de yuca, doraditas y hechas al momento." },
     { id: "quipes", nombre: "Quipes y bocadillos", nota: "Quipes, bollitos de yuca, croquetas y pastelitos con cubierta de harina y relleno." },
-    { id: "hojuelas", nombre: "Hojuelas y cativías", nota: "Hojuelas o cativías de yuca y hojuelas de harina." },
-    { id: "picaderas", nombre: "Picaderas por encargo", nota: "Para fiestas, reuniones y negocios. Cotiza cantidades y fecha por WhatsApp." }
+    { id: "picaderas", nombre: "Picaderas por encargo", nota: "Crudas para freír o fritas listas para servir. Precio por unidad. Escribe la fecha del encargo en las notas del pedido." }
   ];
 
   // Precios iniciales de referencia: edítalos desde el panel de administrador.
   const PRODUCTOS_POR_DEFECTO = [
+    // Hojuelas y cativías
+    { id: "hojuela-viaje", nombre: "Hojuela viaje", desc: "", precio: 20, categoria: "hojuelas", estado: "disponible", cotizar: false },
+    { id: "hojuela-grande", nombre: "Hojuela grande", desc: "", precio: 16, categoria: "hojuelas", estado: "disponible", cotizar: false },
+    { id: "hojuela-negocio", nombre: "Hojuela negocio", desc: "", precio: 15, categoria: "hojuelas", estado: "disponible", cotizar: false },
+    { id: "hojuela-mediana", nombre: "Hojuela mediana", desc: "", precio: 8, categoria: "hojuelas", estado: "disponible", cotizar: false },
+    { id: "hojuela-pequena", nombre: "Hojuela pequeña", desc: "", precio: 7, categoria: "hojuelas", estado: "disponible", cotizar: false },
+    { id: "cativia-pollo", nombre: "Cativía de yuca de pollo", desc: "Hojuela de yuca rellena de pollo.", precio: 50, categoria: "hojuelas", estado: "disponible", cotizar: false },
+    { id: "cativia-res", nombre: "Cativía de yuca de res", desc: "Hojuela de yuca rellena de res.", precio: 50, categoria: "hojuelas", estado: "disponible", cotizar: false },
     // Empanadas
-    { id: "emp-pollo", nombre: "Empanada de yuca de pollo", desc: "Masa de yuca rellena de pollo guisado.", precio: 50, categoria: "empanadas", estado: "disponible", cotizar: false },
-    { id: "emp-res", nombre: "Empanada de yuca de res", desc: "Rellena de carne molida de res sazonada.", precio: 50, categoria: "empanadas", estado: "disponible", cotizar: false },
-    { id: "emp-queso", nombre: "Empanada de yuca de queso", desc: "Rellena de queso derretido.", precio: 45, categoria: "empanadas", estado: "disponible", cotizar: false },
-    { id: "emp-mixta", nombre: "Empanada de yuca mixta", desc: "Pollo o res con queso.", precio: 60, categoria: "empanadas", estado: "disponible", cotizar: false },
+    { id: "emp-grande-pollo-negocio", nombre: "Empanada grande de pollo (negocio)", desc: "Precio para negocios.", precio: 40, categoria: "empanadas", estado: "disponible", cotizar: false },
+    { id: "emp-grande-res-negocio", nombre: "Empanada grande de res (negocio)", desc: "Precio para negocios.", precio: 40, categoria: "empanadas", estado: "disponible", cotizar: false },
+    { id: "emp-grande-pollo-consumidor", nombre: "Empanada grande de pollo (consumidor)", desc: "Precio para consumidor.", precio: 45, categoria: "empanadas", estado: "disponible", cotizar: false },
+    { id: "emp-grande-res-consumidor", nombre: "Empanada grande de res (consumidor)", desc: "Precio para consumidor.", precio: 45, categoria: "empanadas", estado: "disponible", cotizar: false },
     // Quipes y bocadillos
     { id: "quipe-res", nombre: "Quipe de res", desc: "Kipe de trigo relleno de carne de res.", precio: 40, categoria: "quipes", estado: "disponible", cotizar: false },
     { id: "bollito-yuca", nombre: "Bollito de yuca", desc: "Bolitas de yuca rellenas de queso.", precio: 25, categoria: "quipes", estado: "disponible", cotizar: false },
@@ -43,14 +51,17 @@
     { id: "pastelito-pollo", nombre: "Pastelito de pollo", desc: "Cubierta de harina con relleno de pollo.", precio: 35, categoria: "quipes", estado: "disponible", cotizar: false },
     { id: "pastelito-res", nombre: "Pastelito de res", desc: "Cubierta de harina con relleno de res.", precio: 35, categoria: "quipes", estado: "disponible", cotizar: false },
     { id: "pastelito-queso", nombre: "Pastelito de queso", desc: "Cubierta de harina con relleno de queso.", precio: 30, categoria: "quipes", estado: "disponible", cotizar: false },
-    // Hojuelas y cativías
-    { id: "cativia-pollo", nombre: "Cativía de yuca de pollo", desc: "Hojuela de yuca rellena de pollo.", precio: 50, categoria: "hojuelas", estado: "disponible", cotizar: false },
-    { id: "cativia-res", nombre: "Cativía de yuca de res", desc: "Hojuela de yuca rellena de res.", precio: 50, categoria: "hojuelas", estado: "disponible", cotizar: false },
-    { id: "hojuela-harina-queso", nombre: "Hojuela de harina de queso", desc: "Masa de harina fina rellena de queso.", precio: 40, categoria: "hojuelas", estado: "disponible", cotizar: false },
-    { id: "hojuela-harina-pollo", nombre: "Hojuela de harina de pollo", desc: "Masa de harina fina rellena de pollo.", precio: 45, categoria: "hojuelas", estado: "disponible", cotizar: false },
     // Picaderas por encargo
-    { id: "picadera-frita", nombre: "Picaderas fritas por encargo", desc: "Bandejas surtidas listas para servir: mini empanadas, quipes, bollitos y croquetas.", precio: 0, categoria: "picaderas", estado: "disponible", cotizar: true },
-    { id: "picadera-cruda", nombre: "Picaderas crudas para freír", desc: "Entregadas crudas para que las frías en tu casa o negocio.", precio: 0, categoria: "picaderas", estado: "disponible", cotizar: true },
+    { id: "pic-cruda-empanada", nombre: "Empanada de picadera (cruda)", desc: "Se entrega cruda, para freír.", precio: 23, categoria: "picaderas", estado: "disponible", cotizar: false },
+    { id: "pic-cruda-bollito", nombre: "Bollito de yuca de picadera (crudo)", desc: "Se entrega crudo, para freír.", precio: 23, categoria: "picaderas", estado: "disponible", cotizar: false },
+    { id: "pic-cruda-quipe", nombre: "Quipe de picadera (crudo)", desc: "Se entrega crudo, para freír.", precio: 23, categoria: "picaderas", estado: "disponible", cotizar: false },
+    { id: "pic-cruda-croqueta", nombre: "Croqueta de picadera (cruda)", desc: "Se entrega cruda, para freír.", precio: 23, categoria: "picaderas", estado: "disponible", cotizar: false },
+    { id: "pic-cruda-pastelito", nombre: "Pastelito de picadera (crudo)", desc: "Se entrega crudo, para freír.", precio: 23, categoria: "picaderas", estado: "disponible", cotizar: false },
+    { id: "pic-frita-empanada", nombre: "Empanada de picadera (frita)", desc: "Frita, lista para servir.", precio: 25, categoria: "picaderas", estado: "disponible", cotizar: false },
+    { id: "pic-frita-bollito", nombre: "Bollito de yuca de picadera (frito)", desc: "Frito, listo para servir.", precio: 25, categoria: "picaderas", estado: "disponible", cotizar: false },
+    { id: "pic-frita-quipe", nombre: "Quipe de picadera (frito)", desc: "Frito, listo para servir.", precio: 25, categoria: "picaderas", estado: "disponible", cotizar: false },
+    { id: "pic-frita-croqueta", nombre: "Croqueta de picadera (frita)", desc: "Frita, lista para servir.", precio: 25, categoria: "picaderas", estado: "disponible", cotizar: false },
+    { id: "pic-frita-pastelito", nombre: "Pastelito de picadera (frito)", desc: "Frito, listo para servir.", precio: 25, categoria: "picaderas", estado: "disponible", cotizar: false },
     { id: "hojuelas-encargo", nombre: "Pedidos de hojuelas de yuca", desc: "Hojuelas de yuca por docena o al por mayor.", precio: 0, categoria: "picaderas", estado: "disponible", cotizar: true }
   ];
 
@@ -607,7 +618,7 @@
       <div class="admin-item" data-id="${esc(p.id)}">
         <label>Nombre <input type="text" data-campo="nombre" value="${esc(p.nombre)}" /></label>
         <label>Descripción <input type="text" data-campo="desc" value="${esc(p.desc)}" /></label>
-        <label>Precio RD$ <input type="number" min="0" step="5" data-campo="precio" value="${Number(p.precio) || 0}" /></label>
+        <label>Precio RD$ <input type="number" min="0" step="1" data-campo="precio" value="${Number(p.precio) || 0}" /></label>
         <label>Categoría <select data-campo="categoria">${opcionesCategoria(p.categoria)}</select></label>
         <label>Estado
           <select data-campo="estado">
