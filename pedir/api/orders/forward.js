@@ -47,7 +47,15 @@ export async function POST(request) {
   if (!mismoOrigen(request)) return responder({ error: "No autorizado" }, 403);
   const destino = direccionOrdina(process.env.ORDINA_APP_ORDERS_URL);
   const llave = process.env.WEB_ORDERS_SECRET;
-  if (!destino || !llave) return responder({ error: "Conexión con Ordina sin configurar" }, 503);
+  if (!llave) return responder({ error: "Falta WEB_ORDERS_SECRET en Vercel" }, 503);
+  if (!destino) {
+    // Pistas sin mostrar el valor: sirven para ver si la variable está vacía, cambiada o mal pegada
+    const crudo = String(process.env.ORDINA_APP_ORDERS_URL || "");
+    return responder({
+      error: "ORDINA_APP_ORDERS_URL falta o no es una dirección válida",
+      pista: { largo: crudo.length, tiene_espacios: /\s/.test(crudo.trim()), tiene_punto: crudo.includes("."), igual_a_la_llave: crudo.trim() === llave.trim() }
+    }, 503);
+  }
 
   let datos;
   try {
