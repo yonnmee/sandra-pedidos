@@ -1,11 +1,12 @@
 /* Reenvía el pedido del modal "Mi pedido" al POS Ordina.
    La llave (WEB_ORDERS_SECRET) solo vive aquí, en el servidor: el navegador nunca la ve.
    Variables en Vercel:
-     ORDINA_APP_ORDERS_URL  dirección completa, por ejemplo https://<ordina>.vercel.app/api/integrations/app-orders
+     ORDINA_APP_ORDERS_URL  (opcional) dirección completa; si falta o no es válida se usa https://ordina-pos.vercel.app/api/integrations/app-orders
      WEB_ORDERS_SECRET      la misma llave que tiene Ordina */
 import { responder } from "../_lib/auth.js";
 import { leerPublico } from "../_lib/catalogo.js";
 
+const ORDINA_POR_DEFECTO = "https://ordina-pos.vercel.app/api/integrations/app-orders";
 const ESPERA_ORDINA_MS = 2500; // el navegador espera 3 s en total
 const MAXIMO_BYTES = 20000;
 const MAXIMO_PRODUCTOS = 100;
@@ -36,6 +37,7 @@ function direccionOrdina(valor) {
   if (!/^https?:\/\//i.test(t)) t = "https://" + t.replace(/^\/+/, "");
   try {
     const u = new URL(t);
+    if (!u.hostname.includes(".")) return null; // no es una dirección (por ejemplo, una llave pegada aquí)
     if (u.pathname === "/" || u.pathname === "") u.pathname = "/api/integrations/app-orders";
     return u.toString();
   } catch {
@@ -45,17 +47,10 @@ function direccionOrdina(valor) {
 
 export async function POST(request) {
   if (!mismoOrigen(request)) return responder({ error: "No autorizado" }, 403);
-  const destino = direccionOrdina(process.env.ORDINA_APP_ORDERS_URL);
+  const destino = direccionOrdina(process.env.ORDINA_APP_ORDERS_URL) || ORDINA_POR_DEFECTO;
   const llave = process.env.WEB_ORDERS_SECRET;
   if (!llave) return responder({ error: "Falta WEB_ORDERS_SECRET en Vercel" }, 503);
-  if (!destino) {
-    // Pistas sin mostrar el valor: sirven para ver si la variable está vacía, cambiada o mal pegada
-    const crudo = String(process.env.ORDINA_APP_ORDERS_URL || "");
-    return responder({
-      error: "ORDINA_APP_ORDERS_URL falta o no es una dirección válida",
-      pista: { largo: crudo.length, tiene_espacios: /\s/.test(crudo.trim()), tiene_punto: crudo.includes("."), igual_a_la_llave: crudo.trim() === llave.trim() }
-    }, 503);
-  }
+  if (!destino) console.error("ORDINA_APP_ORDERS_URL no es una dirección válida; se usa la de Ordina por defecto");
 
   let datos;
   try {
