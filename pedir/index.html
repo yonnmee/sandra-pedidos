@@ -347,6 +347,15 @@
         </fieldset>
 
         <fieldset>
+          <legend>Fecha y hora de entrega</legend>
+          <div class="fecha-entrega">
+            <label>Fecha <input type="date" id="pedFecha" /></label>
+            <label>Hora <input type="time" id="pedHora" step="900" /></label>
+          </div>
+          <p class="muted small" id="notaFecha">Opcional. Si lo dejas en blanco, lo preparamos lo antes posible.</p>
+        </fieldset>
+
+        <fieldset>
           <legend>Método de pago</legend>
           <div class="segmented">
             <label><input type="radio" name="pago" value="efectivo" checked /> <span>Efectivo</span></label>

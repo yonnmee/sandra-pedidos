@@ -1,12 +1,14 @@
-import { leerPublico } from "./_lib/catalogo.js";
+import { menuVigente } from "./_lib/menu.js";
 import { responder } from "./_lib/auth.js";
 
-// Menú público. La caché de Vercel evita gastar una lectura de Blob por cada visita.
+// Menú público: productos y precios de Ordina con las descripciones del panel.
+// La caché de Vercel evita consultar Ordina y Blob en cada visita.
 export async function GET(request) {
   // Un parámetro distinto en cada visita se saltaría la caché
   if (new URL(request.url).search) return responder({ error: "Sin parámetros" }, 400);
   try {
-    return responder({ productos: await leerPublico() }, 200, {
+    const { productos, fuente } = await menuVigente();
+    return responder({ productos, fuente }, 200, {
       "Cache-Control": "public, max-age=0, must-revalidate",
       "Vercel-CDN-Cache-Control": "max-age=240"
     });

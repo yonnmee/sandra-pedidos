@@ -4,9 +4,8 @@
      ORDINA_APP_ORDERS_URL  (opcional) dirección completa; si falta o no es válida se usa https://ordina-pos.vercel.app/api/integrations/app-orders
      WEB_ORDERS_SECRET      la misma llave que tiene Ordina */
 import { responder } from "../_lib/auth.js";
-import { leerPublico } from "../_lib/catalogo.js";
+import { baseOrdina } from "../_lib/menu.js";
 
-const ORDINA_POR_DEFECTO = "https://ordina-pos.vercel.app/api/integrations/app-orders";
 const ESPERA_ORDINA_MS = 2500; // el navegador espera 3 s en total
 const MAXIMO_BYTES = 20000;
 const MAXIMO_PRODUCTOS = 100;
@@ -21,36 +20,11 @@ function mismoOrigen(request) {
   try { return new URL(origen).host === new URL(request.url).host; } catch { return false; }
 }
 
-async function catalogo() {
-  try {
-    const lista = await leerPublico();
-    return new Map((Array.isArray(lista) ? lista : []).map((p) => [p.id, p]));
-  } catch {
-    return new Map(); // sin menú del servidor: se usan los datos del pedido y Ordina los revisa
-  }
-}
-
-// Acepta la dirección aunque venga con espacios, comillas, sin https:// o solo con el dominio de Ordina
-function direccionOrdina(valor) {
-  let t = String(valor || "").trim().replace(/^["']+|["']+$/g, "").trim();
-  if (!t) return null;
-  if (!/^https?:\/\//i.test(t)) t = "https://" + t.replace(/^\/+/, "");
-  try {
-    const u = new URL(t);
-    if (!u.hostname.includes(".")) return null; // no es una dirección (por ejemplo, una llave pegada aquí)
-    if (u.pathname === "/" || u.pathname === "") u.pathname = "/api/integrations/app-orders";
-    return u.toString();
-  } catch {
-    return null;
-  }
-}
-
 export async function POST(request) {
   if (!mismoOrigen(request)) return responder({ error: "No autorizado" }, 403);
-  const destino = direccionOrdina(process.env.ORDINA_APP_ORDERS_URL) || ORDINA_POR_DEFECTO;
+  const destino = baseOrdina() + "/api/integrations/app-orders";
   const llave = process.env.WEB_ORDERS_SECRET;
   if (!llave) return responder({ error: "Falta WEB_ORDERS_SECRET en Vercel" }, 503);
-  if (!destino) console.error("ORDINA_APP_ORDERS_URL no es una dirección válida; se usa la de Ordina por defecto");
 
   let datos;
   try {
@@ -75,21 +49,23 @@ export async function POST(request) {
   if (!nombre || telefono.replace(/\D/g, "").length < 7) return responder({ error: "Pedido no válido" }, 400);
 
   const lista = Array.isArray(datos.items) ? datos.items.slice(0, MAXIMO_PRODUCTOS) : [];
-  const menu = await catalogo();
+  // Ordina revisa cada producto contra su propio catálogo y usa sus precios
   const items = [];
   for (const it of lista) {
     const cantidad = Number(it?.cantidad);
     if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 1000) continue;
-    const p = menu.get(it.id);
-    // Nombre y precio del menú publicado; si no se pudo leer, los del pedido
-    const descripcion = p ? p.nombre : textoLimpio(it.nombre, 120);
-    const precio = p ? Number(p.precio) : Number(it.precio);
-    if (!descripcion || !(precio > 0) || (p && p.cotizar)) continue;
+    const descripcion = textoLimpio(it.nombre, 120);
+    const precio = Number(it.precio);
+    if (!descripcion || !(precio > 0) || precio > 1000000) continue;
     items.push({ product_id: textoLimpio(it.id, 100), description: descripcion, quantity: cantidad, unit_price_cents: centavos(precio) });
   }
   if (items.length === 0) return responder({ error: "Pedido vacío" }, 400);
 
+  // Fecha y hora de entrega elegida en la app (hora de República Dominicana, UTC−4 todo el año)
+  const fecha = typeof datos.fecha_entrega === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(datos.fecha_entrega) ? datos.fecha_entrega : null;
+
   const cuerpo = {
+    scheduled_for: fecha ? `${fecha}:00-04:00` : null,
     external_order_id: id,
     customer: { first_name: nombre, last_name: resto.join(" ") || null, phone: telefono },
     fulfillment: entrega,

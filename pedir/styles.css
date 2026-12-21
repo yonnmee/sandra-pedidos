@@ -394,7 +394,7 @@ button, a, label { -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Formularios ---------- */
 label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: .9rem; }
-input[type="text"], input[type="tel"], input[type="number"], input[type="password"], select, textarea {
+input[type="text"], input[type="tel"], input[type="number"], input[type="password"], input[type="date"], input[type="time"], select, textarea {
   width: 100%; min-height: 48px; padding: 11px 15px; border-radius: var(--radio-sm); border: 1px solid var(--color-input-border);
   background: var(--color-input-bg); color: var(--color-text); font-weight: 600; font-size: 1rem;
   box-shadow: var(--hundido); transition: border-color var(--t), box-shadow var(--t);
@@ -406,6 +406,9 @@ input:focus, select:focus, textarea:focus {
 }
 input.invalido { border-color: var(--rojo) !important; }
 textarea { resize: vertical; }
+input[type="date"], input[type="time"] { min-width: 0; -webkit-appearance: none; appearance: none; text-align: left; }
+.fecha-entrega { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; }
+.fecha-entrega label { min-width: 0; }
 
 input[type="checkbox"] {
   -webkit-appearance: none; appearance: none; flex: 0 0 auto; width: 24px; height: 24px; margin: 0; cursor: pointer;

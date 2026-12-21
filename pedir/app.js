@@ -174,8 +174,26 @@
 
   /* ---------- Menú publicado ---------- */
   let ultimaCarga = 0;
+  // Categorías nuevas que vienen de Ordina (además de las de siempre)
+  function asegurarCategorias(lista) {
+    lista.forEach((p) => {
+      if (p && p.categoria && !CATEGORIAS.some((c) => c.id === p.categoria)) {
+        CATEGORIAS.push({ id: p.categoria, nombre: p.categoria_nombre || p.categoria, nota: "" });
+      }
+    });
+  }
+  // Solo se muestran las pestañas que tienen productos
+  function categoriasVisibles() {
+    if (!productos.length) return CATEGORIAS;
+    const usadas = CATEGORIAS.filter((c) => productos.some((p) => p.categoria === c.id));
+    return usadas.length ? usadas : CATEGORIAS;
+  }
   function mostrarProductos(lista) {
+    asegurarCategorias(lista);
     productos = lista;
+    const visibles = categoriasVisibles();
+    if (!visibles.some((c) => c.id === categoriaActiva)) categoriaActiva = visibles[0].id;
+    pintarPestanas();
     lineasCarrito(); guardarCarrito();
     pintarCatalogo();
     actualizarBarra(false);
@@ -207,7 +225,7 @@
   /* ---------- Pestañas ---------- */
   function pintarPestanas() {
     const cont = $("#tabs");
-    cont.innerHTML = CATEGORIAS.map((c) =>
+    cont.innerHTML = categoriasVisibles().map((c) =>
       `<button class="tab" role="tab" type="button" data-cat="${esc(c.id)}" aria-selected="${c.id === categoriaActiva}">${esc(c.nombre)}</button>`
     ).join("");
     const cat = CATEGORIAS.find((c) => c.id === categoriaActiva);
@@ -429,6 +447,7 @@
       if (!$("#pedDireccion").value && cliente.direccion) $("#pedDireccion").value = cliente.direccion;
     }
     $("#pedidoError").hidden = true;
+    prepararFecha();
     pintarResumen();
     actualizarCamposPedido();
     abrirModal($("#modalPedido"));
@@ -440,6 +459,46 @@
     guardarCarrito();
     pintarCatalogo(); pintarResumen(); actualizarBarra(false);
   });
+
+  /* ---------- Fecha y hora de entrega (hora de República Dominicana) ---------- */
+  const DIAS_MAXIMOS_ENCARGO = 60;
+  function fechaDominicana(d) {
+    const partes = new Intl.DateTimeFormat("en-CA", {
+      timeZone: NEGOCIO.zonaHoraria, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false
+    }).formatToParts(d);
+    const get = (t) => (partes.find((p) => p.type === t) || {}).value;
+    return { fecha: `${get("year")}-${get("month")}-${get("day")}`, hora: `${String(Number(get("hour")) % 24).padStart(2, "0")}:${get("minute")}` };
+  }
+  const sumarDias = (fecha, n) => { const d = new Date(fecha + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  function prepararFecha() {
+    const hoy = fechaDominicana(new Date()).fecha;
+    $("#pedFecha").min = hoy;
+    $("#pedFecha").max = sumarDias(hoy, DIAS_MAXIMOS_ENCARGO);
+  }
+  // Devuelve "AAAA-MM-DDTHH:MM", "" si se deja en blanco, o un error con el campo a revisar
+  function leerFechaEntrega() {
+    const fecha = $("#pedFecha").value, hora = $("#pedHora").value;
+    if (!fecha && !hora) return { valor: "" };
+    if (!fecha) return { error: "Elige la fecha de entrega.", campo: $("#pedFecha") };
+    if (!hora) return { error: "Elige la hora de entrega.", campo: $("#pedHora") };
+    const ahora = fechaDominicana(new Date());
+    if (fecha < ahora.fecha || (fecha === ahora.fecha && hora < ahora.hora)) return { error: "La fecha y hora de entrega ya pasaron.", campo: $("#pedHora") };
+    if (fecha > sumarDias(ahora.fecha, DIAS_MAXIMOS_ENCARGO)) return { error: `Elige una fecha dentro de los próximos ${DIAS_MAXIMOS_ENCARGO} días.`, campo: $("#pedFecha") };
+    const h = NEGOCIO.horario[new Date(fecha + "T12:00:00Z").getUTCDay()];
+    const [hh, mm] = hora.split(":").map(Number);
+    const decimal = hh + mm / 60;
+    if (!h || decimal < h.abre || decimal > h.cierra) {
+      return { error: h ? `Ese día entregamos de ${fmtHora(h.abre)} a ${fmtHora(h.cierra)}` : "Ese día no abrimos.", campo: $("#pedHora") };
+    }
+    return { valor: `${fecha}T${hora}` };
+  }
+  function textoFechaEntrega(valor) {
+    const [fecha, hora] = valor.split("T");
+    const dia = new Intl.DateTimeFormat("es-DO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(fecha + "T12:00:00Z"));
+    const [hh, mm] = hora.split(":").map(Number);
+    const h12 = hh % 12 === 0 ? 12 : hh % 12;
+    return `${dia}, ${h12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "a. m." : "p. m."}`;
+  }
 
   function mostrarErrorPedido(msg, campo) {
     const e = $("#pedidoError");
@@ -497,6 +556,8 @@
     if (telefono.replace(/\D/g, "").length < 7) return mostrarErrorPedido("Escribe un teléfono válido.", $("#pedTelefono"));
     if (entrega === "delivery" && direccion.length < 5) return mostrarErrorPedido("Escribe la dirección o una referencia para el delivery.", $("#pedDireccion"));
     if (pago === "efectivo" && pagaCon && pagaCon < total) return mostrarErrorPedido("El monto con el que pagas es menor que el total.", $("#pedPagoCon"));
+    const fechaEntrega = leerFechaEntrega();
+    if (fechaEntrega.error) return mostrarErrorPedido(fechaEntrega.error, fechaEntrega.campo);
     $("#pedidoError").hidden = true;
 
     // Guarda datos del cliente para la próxima vez
@@ -519,6 +580,7 @@
       nombre, telefono, entrega,
       direccion: entrega === "delivery" ? direccion : "",
       pago, paga_con: pago === "efectivo" && pagaCon ? pagaCon : null,
+      fecha_entrega: fechaEntrega.valor || null,
       notas,
       items: lineas.map((l) => ({ id: l.p.id, nombre: l.p.nombre, precio: Number(l.p.precio || 0), cantidad: l.cant }))
     });
@@ -546,6 +608,7 @@
     } else {
       L.push("🏠 *Entrega:* Recoger en el local");
     }
+    if (fechaEntrega.valor) L.push(`🗓️ *Fecha y hora de entrega:* ${textoFechaEntrega(fechaEntrega.valor)}`);
     if (pago === "efectivo") {
       L.push("💵 *Pago:* Efectivo");
       if (pagaCon) L.push(`   Paga con ${formatoRD(pagaCon)} · cambio ${formatoRD(pagaCon - total)}${entrega === "delivery" ? " (sin delivery)" : ""}`);
@@ -760,7 +823,8 @@
   $("#btnValidarClave").addEventListener("click", validarClave);
   $("#claveInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); validarClave(); } });
 
-  const opcionesCategoria = (sel) => CATEGORIAS.map((c) => `<option value="${esc(c.id)}" ${c.id === sel ? "selected" : ""}>${esc(c.nombre)}</option>`).join("");
+  // El panel solo usa las categorías de siempre (las "o-…" vienen de Ordina)
+  const opcionesCategoria = (sel) => CATEGORIAS.filter((c) => !c.id.startsWith("o-")).map((c) => `<option value="${esc(c.id)}" ${c.id === sel ? "selected" : ""}>${esc(c.nombre)}</option>`).join("");
 
   // El panel trabaja sobre un borrador: nada llega a los clientes hasta pulsar Guardar
   let borrador = [];
@@ -931,6 +995,7 @@
   });
 
   /* ---------- Inicio ---------- */
+  asegurarCategorias(productos);
   pintarPestanas();
   pintarCatalogo();
   actualizarBarra(false);
