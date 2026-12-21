@@ -93,7 +93,8 @@ export async function POST(request) {
     const respuesta = await r.json().catch(() => ({}));
     if (!r.ok || !respuesta.ok) {
       console.error("Ordina rechazó el pedido", r.status, respuesta.error || "");
-      return responder({ error: "Ordina no recibió el pedido" }, 502);
+      // El código de Ordina ayuda a saber qué revisar: 401 llave distinta, 404 dirección mal escrita, 503 falta configurar
+      return responder({ error: "Ordina no recibió el pedido", ordina_status: r.status }, 502);
     }
     return responder({ ok: true, reference: typeof respuesta.reference === "string" ? respuesta.reference.slice(0, 20) : null });
   } catch (e) {
