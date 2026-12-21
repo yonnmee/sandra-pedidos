@@ -492,12 +492,15 @@
     }
     return { valor: `${fecha}T${hora}` };
   }
-  function textoFechaEntrega(valor) {
+  // 1470 → "1,470.00"
+  const montoPlano = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // "2026-12-24T10:00" → "24/12/2026 10:00am"
+  function fechaCorta(valor) {
     const [fecha, hora] = valor.split("T");
-    const dia = new Intl.DateTimeFormat("es-DO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(fecha + "T12:00:00Z"));
+    const [a, m, d] = fecha.split("-");
     const [hh, mm] = hora.split(":").map(Number);
     const h12 = hh % 12 === 0 ? 12 : hh % 12;
-    return `${dia}, ${h12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "a. m." : "p. m."}`;
+    return `${d}/${m}/${a} ${h12}:${String(mm).padStart(2, "0")}${hh < 12 ? "am" : "pm"}`;
   }
 
   function mostrarErrorPedido(msg, campo) {
@@ -519,7 +522,7 @@
     }
     return pedidoEnviado.id;
   }
-  // Devuelve la referencia corta de Ordina, o null si falla o tarda más de 3 segundos
+  // Devuelve el número de orden de Ordina, o null si falla o tarda más de 3 segundos
   async function enviarAOrdina(datos) {
     const control = new AbortController();
     const reloj = setTimeout(() => control.abort(), ESPERA_ORDINA_MS);
@@ -531,7 +534,8 @@
         signal: control.signal
       });
       const res = await r.json().catch(() => ({}));
-      return r.ok && res.ok && typeof res.reference === "string" ? res.reference : null;
+      if (!r.ok || !res.ok) return null;
+      return { numero: typeof res.order_number === "string" ? res.order_number : null, referencia: typeof res.reference === "string" ? res.reference : null };
     } catch (e) {
       return null;
     } finally { clearTimeout(reloj); }
@@ -550,7 +554,7 @@
     const pago = valorRadio("pago");
     const pagaCon = Number($("#pedPagoCon").value);
     const notas = $("#pedNotas").value.trim();
-    const { unidades, total } = totales();
+    const { total } = totales();
 
     if (!nombre) return mostrarErrorPedido("Escribe tu nombre.", $("#pedNombre"));
     if (telefono.replace(/\D/g, "").length < 7) return mostrarErrorPedido("Escribe un teléfono válido.", $("#pedTelefono"));
@@ -576,7 +580,7 @@
     enviandoPedido = true;
     boton.disabled = true;
     boton.textContent = "Enviando…";
-    const referencia = await enviarAOrdina({
+    const respuesta = await enviarAOrdina({
       nombre, telefono, entrega,
       direccion: entrega === "delivery" ? direccion : "",
       pago, paga_con: pago === "efectivo" && pagaCon ? pagaCon : null,
@@ -588,36 +592,26 @@
     boton.disabled = false;
     boton.textContent = textoBoton;
 
+    // Formato pedido por la tienda: texto simple, sin emojis
     const L = [];
-    L.push(`🥟 *NUEVO PEDIDO · ${NEGOCIO.nombre.toUpperCase()}*`);
-    if (referencia) L.push(`🔖 *Referencia:* ${referencia}`);
+    L.push(`Cliente: ${nombre}`);
+    L.push(`Telefono: ${telefono}`);
+    const numeroOrden = respuesta && (respuesta.numero || respuesta.referencia);
+    if (numeroOrden) L.push(`No. Orden: ${numeroOrden}`);
     L.push("");
-    L.push(`👤 *Cliente:* ${nombre}`);
-    L.push(`📞 *Teléfono:* ${telefono}`);
+    L.push("Pedido:");
+    lineas.forEach((l) => L.push(`${l.cant} ${l.p.nombre} (${montoPlano(l.p.precio)}) = ${montoPlano(l.sub)}`));
     L.push("");
-    L.push("🧾 *Detalle del pedido:*");
-    lineas.forEach((l) => L.push(`• ${l.cant} × ${l.p.nombre} (${formatoRD(l.p.precio)} c/u) = ${formatoRD(l.sub)}`));
-    L.push("");
-    L.push(`📦 *Unidades:* ${unidades}`);
-    L.push(`💰 *TOTAL:* ${formatoRD(total)}`);
-    L.push("");
+    L.push(`TOTAL: RD$ ${montoPlano(total)}`);
     if (entrega === "delivery") {
-      L.push(`🛵 *Entrega:* Delivery en ${NEGOCIO.ciudad}`);
-      L.push(`📍 *Dirección / referencia:* ${direccion}`);
-      L.push("_(Costo del delivery por confirmar)_");
+      L.push(`Entrega: Delivery en ${NEGOCIO.ciudad}`);
+      L.push(`Dirección: ${direccion}`);
     } else {
-      L.push("🏠 *Entrega:* Recoger en el local");
+      L.push("Entrega: Recoger en el local");
     }
-    if (fechaEntrega.valor) L.push(`🗓️ *Fecha y hora de entrega:* ${textoFechaEntrega(fechaEntrega.valor)}`);
-    if (pago === "efectivo") {
-      L.push("💵 *Pago:* Efectivo");
-      if (pagaCon) L.push(`   Paga con ${formatoRD(pagaCon)} · cambio ${formatoRD(pagaCon - total)}${entrega === "delivery" ? " (sin delivery)" : ""}`);
-    } else {
-      L.push("🏦 *Pago:* Transferencia (favor enviar datos de la cuenta)");
-    }
-    if (notas) { L.push(""); L.push(`📝 *Notas:* ${notas}`); }
-    L.push("");
-    L.push("¡Gracias! Quedo atento(a) a la confirmación.");
+    L.push(`Fecha: ${fechaEntrega.valor ? fechaCorta(fechaEntrega.valor) : "Lo antes posible"}`);
+    L.push(`Pago: ${pago === "efectivo" ? "Efectivo" : "Transferencia"}`);
+    if (notas) L.push(`Notas: ${notas}`);
 
     const enlace = enlaceWhatsApp(L.join("\n"));
     if (ventana && !ventana.closed) ventana.location.href = enlace;

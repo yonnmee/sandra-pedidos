@@ -89,7 +89,8 @@ export async function POST(request) {
       // El código de Ordina ayuda a saber qué revisar: 401 llave distinta, 404 dirección mal escrita, 503 falta configurar
       return responder({ error: "Ordina no recibió el pedido", ordina_status: r.status }, 502);
     }
-    return responder({ ok: true, reference: typeof respuesta.reference === "string" ? respuesta.reference.slice(0, 20) : null });
+    const texto = (v) => (typeof v === "string" ? v.slice(0, 20) : null);
+    return responder({ ok: true, reference: texto(respuesta.reference), order_number: texto(respuesta.order_number) });
   } catch (e) {
     // Motivo corto (sin datos privados) para saber qué revisar: TimeoutError, ENOTFOUND, URL no válida…
     const motivo = e?.name === "TimeoutError" ? "TimeoutError" : String(e?.cause?.code || e?.cause?.message || e?.message || e?.name || "").slice(0, 80);
