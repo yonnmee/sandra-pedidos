@@ -24,9 +24,9 @@ Responde siempre en español, con explicaciones cortas y sin tecnicismos.
 
 - WhatsApp: `18098132962` (visible como 809-813-2962). Está en `NEGOCIO` de `app.js` y también escrito en `index.html`: si cambia, actualiza los dos.
 - Horario: lunes a sábado de 8:00 a. m. a 6:00 p. m.; domingo de 8:00 a. m. a 3:00 p. m. Está en `NEGOCIO.horario` y en los textos del encabezado y del pie de `index.html`.
-- Precios en RD$. Los vigentes están en Vercel Blob y los cambia la persona desde el panel. `PRODUCTOS_POR_DEFECTO` de `app.js` es solo el respaldo: cambiarlo no modifica un menú ya guardado desde el panel.
+- Precios en RD$. Los productos y precios vigentes vienen del catálogo de Ordina (`api/_lib/menu.js`, por `GET /api/integrations/app-catalog`); el panel solo aporta descripciones, "agotado" y "solo cotizar". Si Ordina no responde, se usa el menú de Vercel Blob. `PRODUCTOS_POR_DEFECTO` de `app.js` es el último respaldo.
 - El panel se abre con la contraseña `ADMIN_PASSWORD` de Vercel. Sus cambios llegan a todos los clientes al pulsar Guardar, en unos 5 minutos.
-- Variables en Vercel: `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` y `BLOB_READ_WRITE_TOKEN`. Nunca las escribas en el código: los repositorios son públicos.
+- Variables en Vercel: `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `BLOB_READ_WRITE_TOKEN`, `WEB_ORDERS_SECRET` (igual que en Ordina) y, opcional, `ORDINA_APP_ORDERS_URL`. Nunca las escribas en el código: los repositorios son públicos.
 - Las categorías están en `CATEGORIAS` de `app.js` y también en `api/_lib/catalogo.js`: si cambian, actualiza las dos.
 
 ## Diseño: Liquid Glass
