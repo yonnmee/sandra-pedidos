@@ -29,9 +29,23 @@ async function catalogo() {
   }
 }
 
+// Acepta la dirección aunque venga con espacios, comillas, sin https:// o solo con el dominio de Ordina
+function direccionOrdina(valor) {
+  let t = String(valor || "").trim().replace(/^["']+|["']+$/g, "").trim();
+  if (!t) return null;
+  if (!/^https?:\/\//i.test(t)) t = "https://" + t.replace(/^\/+/, "");
+  try {
+    const u = new URL(t);
+    if (u.pathname === "/" || u.pathname === "") u.pathname = "/api/integrations/app-orders";
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request) {
   if (!mismoOrigen(request)) return responder({ error: "No autorizado" }, 403);
-  const destino = process.env.ORDINA_APP_ORDERS_URL;
+  const destino = direccionOrdina(process.env.ORDINA_APP_ORDERS_URL);
   const llave = process.env.WEB_ORDERS_SECRET;
   if (!destino || !llave) return responder({ error: "Conexión con Ordina sin configurar" }, 503);
 
