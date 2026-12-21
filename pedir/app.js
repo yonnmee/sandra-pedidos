@@ -448,8 +448,40 @@
     if (campo) campo.focus();
   }
 
-  $("#formPedido").addEventListener("submit", (ev) => {
+  /* ---------- Envío del pedido a Ordina (sistema de la tienda) ---------- */
+  const ESPERA_ORDINA_MS = 3000;
+  // Mismo pedido = mismo identificador: un doble toque no lo duplica en Ordina
+  let pedidoEnviado = { firma: "", id: "" };
+  function idPedido(datos) {
+    const firma = JSON.stringify(datos);
+    if (pedidoEnviado.firma !== firma) {
+      const azar = window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
+      pedidoEnviado = { firma, id: "web-" + azar };
+    }
+    return pedidoEnviado.id;
+  }
+  // Devuelve la referencia corta de Ordina, o null si falla o tarda más de 3 segundos
+  async function enviarAOrdina(datos) {
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), ESPERA_ORDINA_MS);
+    try {
+      const r = await fetch("/api/orders/forward", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ external_order_id: idPedido(datos) }, datos)),
+        signal: control.signal
+      });
+      const res = await r.json().catch(() => ({}));
+      return r.ok && res.ok && typeof res.reference === "string" ? res.reference : null;
+    } catch (e) {
+      return null;
+    } finally { clearTimeout(reloj); }
+  }
+
+  let enviandoPedido = false;
+  $("#formPedido").addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    if (enviandoPedido) return;
     const lineas = lineasCarrito();
     if (lineas.length === 0) return;
     const nombre = $("#pedNombre").value.trim();
@@ -475,8 +507,28 @@
       almacen.guardar(CLAVES.cliente, cliente);
     }
 
+    // WhatsApp se abre ya (en blanco) para que el navegador no lo bloquee mientras se espera a Ordina
+    const ventana = window.open("", "_blank");
+    if (ventana) { try { ventana.opener = null; ventana.document.title = "Abriendo WhatsApp…"; } catch (e) { /* sin acceso */ } }
+    const boton = $("#btnEnviar");
+    const textoBoton = boton.textContent;
+    enviandoPedido = true;
+    boton.disabled = true;
+    boton.textContent = "Enviando…";
+    const referencia = await enviarAOrdina({
+      nombre, telefono, entrega,
+      direccion: entrega === "delivery" ? direccion : "",
+      pago, paga_con: pago === "efectivo" && pagaCon ? pagaCon : null,
+      notas,
+      items: lineas.map((l) => ({ id: l.p.id, nombre: l.p.nombre, precio: Number(l.p.precio || 0), cantidad: l.cant }))
+    });
+    enviandoPedido = false;
+    boton.disabled = false;
+    boton.textContent = textoBoton;
+
     const L = [];
     L.push(`🥟 *NUEVO PEDIDO · ${NEGOCIO.nombre.toUpperCase()}*`);
+    if (referencia) L.push(`🔖 *Referencia:* ${referencia}`);
     L.push("");
     L.push(`👤 *Cliente:* ${nombre}`);
     L.push(`📞 *Teléfono:* ${telefono}`);
@@ -504,7 +556,9 @@
     L.push("");
     L.push("¡Gracias! Quedo atento(a) a la confirmación.");
 
-    window.open(enlaceWhatsApp(L.join("\n")), "_blank", "noopener");
+    const enlace = enlaceWhatsApp(L.join("\n"));
+    if (ventana && !ventana.closed) ventana.location.href = enlace;
+    else location.href = enlace;
     aviso("Abriendo WhatsApp con tu pedido…");
   });
 
