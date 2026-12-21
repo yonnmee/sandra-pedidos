@@ -98,7 +98,9 @@ export async function POST(request) {
     }
     return responder({ ok: true, reference: typeof respuesta.reference === "string" ? respuesta.reference.slice(0, 20) : null });
   } catch (e) {
-    console.error("Sin respuesta de Ordina", e?.name || e);
-    return responder({ error: "Ordina no respondió" }, 504);
+    // Motivo corto (sin datos privados) para saber qué revisar: TimeoutError, ENOTFOUND, URL no válida…
+    const motivo = e?.name === "TimeoutError" ? "TimeoutError" : String(e?.cause?.code || e?.cause?.message || e?.message || e?.name || "").slice(0, 80);
+    console.error("Sin respuesta de Ordina", motivo);
+    return responder({ error: "Ordina no respondió", motivo }, 504);
   }
 }
